@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>هدية لندى</title>
+  <style>
+    /* إعادة ضبط أساسية ومريحة لجميع أحجام الشاشات واللمس */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-midnight: #07040f;
+      --ink-light: #fff6fb;
+      --ink-muted: #e7c8dc;
+      --card-white: #ffffff;
+      --card-ink: #22122a;
+      --rose-glow: #ff5ca8;
+      --rose-bright: #ff8ec4;
+      --violet-glow: #b44cff;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-midnight);
+      color: var(--ink-light);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      direction: rtl;
+    }
+
+    /* زر زاوية أنيق ومباشر مبني على عنصر label أصلي لاختيار الصور دون شريط تحكم مزدحم */
+    .photo-picker-label {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: calc(14px + env(safe-area-inset-left));
+      z-index: 50;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 142, 196, 0.42);
+      background: rgba(18, 10, 32, 0.78);
+      color: #ffeaf5;
+      font-size: 0.84rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .photo-picker-label:hover {
+      background: rgba(255, 92, 168, 0.28);
+      border-color: rgba(255, 142, 196, 0.72);
+    }
+
+    .photo-picker-label:active {
+      transform: scale(0.96);
+    }
+
+    .photo-picker-label.has-photos {
+      border-color: rgba(110, 231, 183, 0.65);
+      color: #d1fae5;
+    }
+
+    /* إخفاء حقل الملف بطريقة تضمن استجابته مع label دون حجب الضغط */
+    .visually-hidden-file {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* طبقات الكانفاس للخلفية (مطر الماتريكس والنجوم المتلألئة) */
+    canvas.fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #matrixCanvas {
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #matrixCanvas.visible-fx {
+      opacity: 1;
+    }
+
+    #starsCanvas {
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #starsCanvas.visible-fx {
+      opacity: 1;
+    }
+
+    /* حاوية المشاهد المتمركزة والمتكيفة مع كافة الشاشات */
+    .stage {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      padding:
+        calc(24px + env(safe-area-inset-top))
+        clamp(14px, 4vw, 28px)
+        calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scene {
+      display: none;
+      width: 100%;
+      max-width: min(440px, 94vw);
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      animation: sceneEnter 0.35s ease forwards;
+    }
+
+    .scene.active {
+      display: flex;
+    }
+
+    @keyframes sceneEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 1. كارت الغلاف الداكن بقلب من القلوب الحمراء وشريط «هدية • gift» */
+    .gift-card-box {
+      width: 100%;
+      max-width: min(356px, 90vw);
+      background: linear-gradient(165deg, #1b0b20, #0b0512);
+      border: 1.5px solid rgba(255, 77, 130, 0.46);
+      border-radius: 26px;
+      padding: clamp(24px, 5vw, 32px) clamp(18px, 4vw, 24px) 26px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82), 0 0 38px rgba(255, 77, 130, 0.24);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gift-card-box:hover {
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.86), 0 0 46px rgba(255, 92, 168, 0.34);
+    }
+
+    .gift-card-box:active {
+      transform: scale(0.98);
+    }
+
+    /* شريط الهدية الأحمر المتقاطع مع فيونكة */
+    .ribbon-band {
+      position: absolute;
+      top: 18px;
+      right: -38px;
+      z-index: 3;
+      background: linear-gradient(135deg, #ff2e63, #9f1239);
+      color: #fff5f7;
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 6px 48px;
+      transform: rotate(32deg);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      border-top: 1px solid rgba(255, 255, 255, 0.34);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+    }
+
+    .ribbon-bow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ff5c8a;
+      filter: drop-shadow(0 0 10px rgba(255, 46, 99, 0.55));
+      margin-top: 2px;
+    }
+
+    .mini-heart-mosaic {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      width: min(176px, 54vw);
+      filter: drop-shadow(0 0 14px rgba(255, 46, 99, 0.45));
+    }
+
+    .mosaic-tile {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background: radial-gradient(circle at 30% 30%, #ff4d79, #9f1239);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 0.72rem;
+      color: #ffe4e6;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .mosaic-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mosaic-tile.empty {
+      visibility: hidden;
+    }
+
+    .gift-heading {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(1.6rem, 6vw, 2.05rem);
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .gift-sub {
+      position: relative;
+      z-index: 2;
+      font-size: 0.94rem;
+      color: var(--ink-muted);
+    }
+
+    /* 2. مطر الماتريكس الوردي/البنفسجي والعد التنازلي وكلمات «بحبك يا ندى 💖» */
+    .countdown-panel {
+      width: 100%;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 18px 10px;
+    }
+
+    .count-digit {
+      font-size: clamp(4.2rem, 16vw, 6.6rem);
+      font-weight: 900;
+      color: var(--rose-bright);
+      text-shadow: 0 0 34px rgba(255, 92, 168, 0.85), 0 0 58px rgba(180, 76, 255, 0.45);
+      line-height: 1.05;
+      animation: digitPop 0.28s ease;
+    }
+
+    @keyframes digitPop {
+      from { transform: scale(0.76); opacity: 0.35; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .reveal-words {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: clamp(2.2rem, 9vw, 3.4rem);
+      font-weight: 900;
+      color: #ff8ec4;
+      text-shadow: 0 0 28px rgba(255, 92, 168, 0.85), 0 0 52px rgba(180, 76, 255, 0.5);
+    }
+
+    .reveal-word {
+      opacity: 0;
+      transform: translateY(14px) scale(0.86);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-word.shown {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* 3. مشهد النجوم والأرنب الأبيض اللطيف الذي يحمل قلباً وردياً */
+    .starry-card {
+      width: 100%;
+      background: linear-gradient(165deg, rgba(22, 13, 40, 0.78), rgba(10, 6, 20, 0.88));
+      border: 1px solid rgba(255, 142, 196, 0.28);
+      border-radius: 26px;
+      padding: clamp(22px, 5vw, 32px) clamp(16px, 4vw, 24px);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+    }
+
+    .bunny-halo {
+      width: clamp(130px, 34vw, 154px);
+      height: clamp(130px, 34vw, 154px);
+      border-radius: 50%;
+      background: radial-gradient(circle at top, rgba(255, 142, 196, 0.25), rgba(18, 10, 34, 0.92));
+      border: 1px solid rgba(255, 142, 196, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 32px rgba(255, 92, 168, 0.26);
+      animation: gentleFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .scene-title {
+      font-size: clamp(1.45rem, 5.6vw, 1.9rem);
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .scene-desc {
+      font-size: clamp(0.92rem, 3.8vw, 1.02rem);
+      color: var(--ink-muted);
+      line-height: 1.7;
+    }
+
+    /* 4. الكروت البيضاء التفاعلية (تقليب صفحة باللمس أو السحب مع انتقال تلقائي سلس) */
+    .white-book-card {
+      width: 100%;
+      background: var(--card-white);
+      color: var(--card-ink);
+      border-radius: 24px;
+      padding: clamp(18px, 4.5vw, 24px) clamp(14px, 4vw, 20px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 34px rgba(255, 142, 196, 0.25);
+      border: 2px solid rgba(255, 142, 196, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      cursor: pointer;
+      touch-action: pan-y;
+      transform-origin: right center;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+    }
+
+    .white-book-card.flip-out {
+      opacity: 0.25;
+      transform: perspective(900px) rotateY(15deg) scale(0.97);
+    }
+
+    .card-top-note {
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      border-radius: 16px;
+      padding: 13px 14px;
+      font-size: clamp(0.98rem, 4vw, 1.08rem);
+      font-weight: 800;
+      line-height: 1.68;
+      color: var(--card-ink);
+      min-height: 4.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .paired-photos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .photo-slot {
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #f3d1e4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .slot-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .flip-caption {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #8b5cf6;
+    }
+
+    /* 5. قلب الصور النهائي المتوهج وسط النجوم */
+    .heart-showcase {
+      width: 100%;
+      background: linear-gradient(165deg, rgba(22, 13, 40, 0.78), rgba(10, 6, 20, 0.88));
+      border: 1px solid rgba(255, 142, 196, 0.28);
+      border-radius: 26px;
+      padding: clamp(20px, 5vw, 28px) clamp(14px, 4vw, 20px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 46px rgba(255, 92, 168, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    .photo-heart-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      width: min(292px, 78vw);
+      margin-inline: auto;
+      filter: drop-shadow(0 0 16px rgba(255, 92, 168, 0.65)) drop-shadow(0 0 28px rgba(255, 142, 196, 0.35));
+    }
+
+    .heart-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(255, 77, 157, 0.42), rgba(180, 76, 255, 0.32));
+      border: 1px solid rgba(255, 142, 196, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 0.9rem;
+      opacity: 0;
+      transform: scale(0.28);
+      transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .heart-cell.assembled {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .heart-cell.void-cell {
+      visibility: hidden;
+    }
+
+    .heart-cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- زر زاوية مباشر مبني على label أصلي متصل بحقل اختيار الصور -->
+  <label for="photoInput" class="photo-picker-label" id="photoPickerLabel" title="إضافة صور لندى">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+    <span id="photoPickerText">إضافة صور</span>
+  </label>
+  <input type="file" id="photoInput" class="visually-hidden-file" accept="image/*" multiple />
+
+  <!-- طبقات الخلفية البصرية (مطر الماتريكس والنجوم المتلألئة) -->
+  <canvas class="fx-canvas" id="matrixCanvas"></canvas>
+  <canvas class="fx-canvas" id="starsCanvas"></canvas>
+
+  <!-- حاوية المشاهد المتتابعة -->
+  <main class="stage">
+    <!-- 1. شاشة البداية: كارت داكن بقلب من الخلايا وشريط «هدية • gift» -->
+    <section class="scene active" id="scene-1" aria-label="كارت الهدية">
+      <div class="gift-card-box" id="giftCardTrigger" role="button" tabindex="0" aria-label="افتحي الهدية يا ندى">
+        <span class="ribbon-band">هدية • gift</span>
+        <div class="ribbon-bow" aria-hidden="true">
+          <svg width="34" height="24" viewBox="0 0 36 24" fill="none">
+            <path d="M18 12C12 4 3 4 3 12C3 20 12 20 18 12Z" fill="#ff3b6b" />
+            <path d="M18 12C24 4 33 4 33 12C33 20 24 20 18 12Z" fill="#ff3b6b" />
+            <circle cx="18" cy="12" r="3.6" fill="#ffd1dc" />
+          </svg>
+        </div>
+        <div class="mini-heart-mosaic" id="giftHeartMosaic" aria-hidden="true"></div>
+        <h1 class="gift-heading">هدية لندى</h1>
+        <p class="gift-sub">المسي الكارت لبدء الهدية</p>
+      </div>
+    </section>
+
+    <!-- 2. المشهد الثاني: مطر ماتريكس وردي وبنفسجي + عد تنازلي (3، 2، 1) + كلمات متتابعة -->
+    <section class="scene" id="scene-2" aria-label="العد التنازلي والرسالة">
+      <div class="countdown-panel">
+        <div class="count-digit" id="countDigit">3</div>
+        <div class="reveal-words" id="revealWords">
+          <span class="reveal-word" id="wordLove">بحبك</span>
+          <span class="reveal-word" id="wordYa">يا</span>
+          <span class="reveal-word" id="wordNada">ندى</span>
+          <span class="reveal-word" id="wordHeart">💖</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. المشهد الثالث: سماء نجوم وأرنب أبيض لطيف يحمل قلباً وردياً متوهجاً -->
+    <section class="scene" id="scene-3" aria-label="رسالة النجوم والأرنب">
+      <div class="starry-card" id="starrySceneTrigger" role="button" tabindex="0" aria-label="الانتقال إلى الكروت">
+        <div class="bunny-halo" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="102" height="102">
+            <ellipse cx="42" cy="33" rx="11" ry="25" fill="#ffffff" />
+            <ellipse cx="42" cy="34" rx="5.5" ry="16" fill="#ff9bc9" />
+            <ellipse cx="78" cy="33" rx="11" ry="25" fill="#ffffff" />
+            <ellipse cx="78" cy="34" rx="5.5" ry="16" fill="#ff9bc9" />
+            <circle cx="60" cy="70" r="27" fill="#ffffff" />
+            <circle cx="50" cy="67" r="3.5" fill="#23132b" />
+            <circle cx="70" cy="67" r="3.5" fill="#23132b" />
+            <ellipse cx="43" cy="74" rx="4.5" ry="2.8" fill="#ffb3d6" opacity="0.82" />
+            <ellipse cx="77" cy="74" rx="4.5" ry="2.8" fill="#ffb3d6" opacity="0.82" />
+            <path d="M53 76 Q60 82 67 76" stroke="#ff4d9d" stroke-width="3" fill="none" stroke-linecap="round" />
+            <path d="M60 95 C51 89, 45 82, 51 77 C55 73, 59 77, 60 80 C61 77, 65 73, 69 77 C75 82, 69 89, 60 95 Z" fill="#ff4d9d" />
+          </svg>
+        </div>
+        <h2 class="scene-title">ندى.. أجمل نجمة في سماء أيامي</h2>
+        <p class="scene-desc">وسط هدوء النجوم دي، مجهّزلك كروت مليانة كلام من القلب يا ندى.</p>
+      </div>
+    </section>
+
+    <!-- 4. المشهد الرابع: كروت بيضاء تفاعلية تفتح وتقلب كصفحة مع رسالة وصورتين متجاورتين -->
+    <section class="scene" id="scene-4" aria-label="كروت الذكريات">
+      <div class="white-book-card" id="whiteBookCard" role="button" tabindex="0" aria-label="تقليب الكرت">
+        <div class="card-top-note" id="whiteCardMessage"></div>
+        <div class="paired-photos" id="pairedPhotosBox"></div>
+        <div class="flip-caption" id="flipCaptionText">المسي أو اسحبي لقلب الصفحة • 1 / 4</div>
+      </div>
+    </section>
+
+    <!-- 5. المشهد الخامس: قلب الصور النهائي المتوهج وسط النجوم -->
+    <section class="scene" id="scene-5" aria-label="قلب الصور النهائي">
+      <div class="heart-showcase" id="finalHeartTrigger" role="button" tabindex="0" aria-label="إعادة تشغيل الهدية">
+        <h2 class="scene-title">بحبك يا ندى.. للأبد ❤️</h2>
+        <p class="scene-desc">كل صورة وكل نبضة هنا بتقولك إن مكانك دايمًا في القلب.</p>
+        <div class="photo-heart-grid" id="photoHeartGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // مصفوفة شكل القلب (7 × 7) لكارت الغلاف وقلب الصور النهائي
+      const heartMatrix = [
+        0, 1, 1, 0, 1, 1, 0,
+        1, 1, 1, 1, 1, 1, 1,
+        1, 1, 1, 1, 1, 1, 1,
+        0, 1, 1, 1, 1, 1, 0,
+        0, 0, 1, 1, 1, 0, 0,
+        0, 0, 0, 1, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0
+      ];
+
+      // رسائل الكروت البيضاء مع صورتين متجاورتين لكل كرت
+      const whiteCardsData = [
+        {
+          message: 'وجودك في حياتي بيخلي كل يوم أحلى وأهدى يا ندى.',
+          leftTheme: { bg: 'linear-gradient(135deg, #ff5ca8, #b44cff)', icon: '🌸', label: 'ندى ١' },
+          rightTheme: { bg: 'linear-gradient(135deg, #ff7eb8, #7c3aed)', icon: '✨', label: 'ذكرى ٢' }
+        },
+        {
+          message: 'ضحكتك لوحدها قادرة تغيّر مزاجي وتملأ يومي فرح.',
+          leftTheme: { bg: 'linear-gradient(135deg, #ec4899, #9333ea)', icon: '💖', label: 'ضحكتك ٣' },
+          rightTheme: { bg: 'linear-gradient(135deg, #f472b6, #6d28d9)', icon: '🌙', label: 'ليلة ٤' }
+        },
+        {
+          message: 'أنتِ أقرب حد لقلبي وأجمل تفاصيل دنيتي.',
+          leftTheme: { bg: 'linear-gradient(135deg, #db2777, #7e22ce)', icon: '💗', label: 'قلبي ٥' },
+          rightTheme: { bg: 'linear-gradient(135deg, #fb7185, #a855f7)', icon: '🌷', label: 'تفاصيل ٦' }
+        },
+        {
+          message: 'مهما عدّى الوقت، هفضل دايمًا جنبك وبحبك أكتر.',
+          leftTheme: { bg: 'linear-gradient(135deg, #e11d48, #9333ea)', icon: '❤️', label: 'معاكِ ٧' },
+          rightTheme: { bg: 'linear-gradient(135deg, #ff5ca8, #6366f1)', icon: '♾️', label: 'للأبد ٨' }
+        }
+      ];
+
+      // حالة المشهد والتنقل والمؤقتات لمنع التعليق أو التجمّد أو التداخل
+      let currentScene = 1;
+      let currentCardIdx = 0;
+      let transitionToken = 0;
+      let isFlippingCard = false;
+      let hasStartedSequence = false;
+      let photoUrls = [];
+      let scheduledTimers = [];
+      let isPageHidden = false;
+      let matrixRafId = null;
+      let starsRafId = null;
+
+      const scenes = Array.from(document.querySelectorAll('.scene'));
+      const matrixCanvas = document.getElementById('matrixCanvas');
+      const starsCanvas = document.getElementById('starsCanvas');
+
+      const photoPickerLabel = document.getElementById('photoPickerLabel');
+      const photoPickerText = document.getElementById('photoPickerText');
+      const photoInput = document.getElementById('photoInput');
+
+      const giftCardTrigger = document.getElementById('giftCardTrigger');
+      const giftHeartMosaic = document.getElementById('giftHeartMosaic');
+
+      const countDigit = document.getElementById('countDigit');
+      const wordOrderIds = ['wordLove', 'wordYa', 'wordNada', 'wordHeart'];
+
+      const starrySceneTrigger = document.getElementById('starrySceneTrigger');
+
+      const whiteBookCard = document.getElementById('whiteBookCard');
+      const whiteCardMessage = document.getElementById('whiteCardMessage');
+      const pairedPhotosBox = document.getElementById('pairedPhotosBox');
+      const flipCaptionText = document.getElementById('flipCaptionText');
+
+      const finalHeartTrigger = document.getElementById('finalHeartTrigger');
+      const photoHeartGrid = document.getElementById('photoHeartGrid');
+
+      // جدولة مهمة مرتبطة برمز الانتقال الحالي لضمان عدم تنفيذ مؤقت من مشهد سابق
+      function scheduleTask(fn, delayMs, token) {
+        const timerId = window.setTimeout(() => {
+          if (token !== transitionToken) return;
+          try {
+            fn();
+          } catch (_) {
+            // حماية التسلسل من أي خطأ عارض
+          }
+        }, delayMs);
+        scheduledTimers.push(timerId);
+        return timerId;
+      }
+
+      // مسح جميع المؤقتات المجدولة ورفع رقم الجيل
+      function clearAllScheduledTasks() {
+        transitionToken += 1;
+        while (scheduledTimers.length > 0) {
+          const id = scheduledTimers.pop();
+          window.clearTimeout(id);
+        }
+        isFlippingCard = false;
+        whiteBookCard.classList.remove('flip-out');
+      }
+
+      // رسم الفسيفساء الصغيرة داخل كارت الغلاف (مع دعم الصور المرفوعة أو القلوب الحمراء الافتراضية)
+      function renderGiftMosaic() {
+        giftHeartMosaic.innerHTML = '';
+        let photoIndex = 0;
+
+        heartMatrix.forEach((cellVal) => {
+          const tile = document.createElement('div');
+          if (cellVal === 1) {
+            tile.className = 'mosaic-tile';
+            if (photoUrls.length > 0) {
+              const src = photoUrls[photoIndex % photoUrls.length];
+              tile.innerHTML = `<img src="${src}" alt="ندى" />`;
+              photoIndex += 1;
+            } else {
+              tile.textContent = '♥';
+            }
+          } else {
+            tile.className = 'mosaic-tile empty';
+          }
+          giftHeartMosaic.appendChild(tile);
+        });
+      }
+
+      // مزامنة طبقات الخلفية البصرية مع المشهد النشط
+      function syncCanvasLayers(sceneNum) {
+        matrixCanvas.classList.toggle('visible-fx', sceneNum === 2);
+        starsCanvas.classList.toggle('visible-fx', sceneNum >= 3);
+      }
+
+      // التنقل السلس بين المشاهد الخمسة
+      function goToScene(sceneNum) {
+        clearAllScheduledTasks();
+        const token = transitionToken;
+        const target = Math.min(5, Math.max(1, sceneNum));
+        currentScene = target;
+
+        if (target === 1) {
+          hasStartedSequence = false;
+        }
+
+        scenes.forEach((sec, idx) => {
+          sec.classList.toggle('active', idx + 1 === target);
+        });
+
+        syncCanvasLayers(target);
+
+        if (target === 2) {
+          startMatrixCountdown(token);
+        } else if (target === 3) {
+          scheduleTask(() => {
+            if (currentScene === 3 && !isPageHidden) {
+              currentCardIdx = 0;
+              goToScene(4);
+            }
+          }, 4200, token);
+        } else if (target === 4) {
+          renderWhiteCard(false);
+          scheduleTask(() => {
+            if (currentScene === 4 && !isPageHidden) {
+              advanceWhiteCardOrFinish();
+            }
+          }, 4600, token);
+        } else if (target === 5) {
+          buildPhotoHeart(token);
+          // عودة تلقائية سلسة للغلاف بعد عرض القلب النهائي حتى لا تتجمد الشاشة
+          scheduleTask(() => {
+            if (currentScene === 5 && !isPageHidden) {
+              currentCardIdx = 0;
+              goToScene(1);
+            }
+          }, 9500, token);
+        }
+      }
+
+      // تشغيل العد التنازلي (3 -> 2 -> 1) ثم الكلمات المتتابعة («بحبك» -> «يا» -> «ندى» -> «💖»)
+      function startMatrixCountdown(token) {
+        countDigit.style.display = 'block';
+        countDigit.textContent = '3';
+
+        wordOrderIds.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove('shown');
+        });
+
+        const updateNumber = (numText) => {
+          countDigit.style.animation = 'none';
+          void countDigit.offsetWidth;
+          countDigit.style.animation = 'digitPop 0.28s ease';
+          countDigit.textContent = numText;
+        };
+
+        scheduleTask(() => updateNumber('2'), 800, token);
+        scheduleTask(() => updateNumber('1'), 1600, token);
+
+        scheduleTask(() => {
+          countDigit.style.display = 'none';
+          wordOrderIds.forEach((id, index) => {
+            scheduleTask(() => {
+              const el = document.getElementById(id);
+              if (el) el.classList.add('shown');
+            }, index * 460, token);
+          });
+        }, 2400, token);
+
+        scheduleTask(() => {
+          if (currentScene === 2 && !isPageHidden) {
+            goToScene(3);
+          }
+        }, 5400, token);
+      }
+
+      // تكوين خانة صورة واحدة داخل الكرت الأبيض (صورة مرفوعة أو بطاقة لونية بديلة)
+      function renderSlotHtml(slotIndex, fallbackTheme) {
+        if (photoUrls.length > 0) {
+          const url = photoUrls[slotIndex % photoUrls.length];
+          return `<div class="photo-slot"><img src="${url}" alt="صورة لندى" /></div>`;
+        }
+        return `
+          <div class="photo-slot">
+            <div class="slot-placeholder" style="background:${fallbackTheme.bg};">
+              <span style="font-size:1.45rem;line-height:1;">${fallbackTheme.icon}</span>
+              <span>${fallbackTheme.label}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // تحديث محتوى الكرت الأبيض الحالي مع تأثير تقليب صفحة اختياري
+      function renderWhiteCard(withFlip) {
+        const total = whiteCardsData.length;
+        const item = whiteCardsData[currentCardIdx];
+
+        const paintCard = () => {
+          whiteCardMessage.textContent = item.message;
+          flipCaptionText.textContent = `المسي أو اسحبي لقلب الصفحة • ${currentCardIdx + 1} / ${total}`;
+          const base = currentCardIdx * 2;
+          pairedPhotosBox.innerHTML =
+            renderSlotHtml(base, item.leftTheme) +
+            renderSlotHtml(base + 1, item.rightTheme);
+        };
+
+        if (withFlip) {
+          isFlippingCard = true;
+          whiteBookCard.classList.add('flip-out');
+          window.setTimeout(() => {
+            paintCard();
+            whiteBookCard.classList.remove('flip-out');
+            window.setTimeout(() => {
+              isFlippingCard = false;
+            }, 220);
+          }, 150);
+        } else {
+          paintCard();
+        }
+      }
+
+      // الانتقال إلى الكرت الأبيض التالي أو إلى مشهد قلب الصور النهائي
+      function advanceWhiteCardOrFinish() {
+        if (isFlippingCard) return;
+        if (currentCardIdx < whiteCardsData.length - 1) {
+          currentCardIdx += 1;
+          goToScene(4);
+          renderWhiteCard(true);
+        } else {
+          goToScene(5);
+        }
+      }
+
+      // تجميع الصور أو القلوب الوردية لتشكيل قلب متوهج وسط النجوم
+      function buildPhotoHeart(token) {
+        photoHeartGrid.innerHTML = '';
+        const activeCells = [];
+        const heartEmojis = ['❤️', '💖', '💕', '💗', '💞'];
+
+        heartMatrix.forEach((val, idx) => {
+          const cell = document.createElement('div');
+          if (val === 1) {
+            cell.className = 'heart-cell';
+            if (photoUrls.length > 0) {
+              const imgSrc = photoUrls[activeCells.length % photoUrls.length];
+              cell.innerHTML = `<img src="${imgSrc}" alt="صورة في القلب" />`;
+            } else {
+              cell.textContent = heartEmojis[idx % heartEmojis.length];
+            }
+            activeCells.push(cell);
+          } else {
+            cell.className = 'heart-cell void-cell';
+          }
+          photoHeartGrid.appendChild(cell);
+        });
+
+        activeCells.forEach((cell, step) => {
+          scheduleTask(() => {
+            cell.classList.add('assembled');
+          }, step * 65, token);
+        });
+      }
+
+      // ربط التفاعل الموحد (Click + Enter/Space) مع حماية ضد التفعيل المزدوج
+      let lastTriggerTime = 0;
+      function bindAccessibleAction(el, callback) {
+        if (!el) return;
+        const invokeGuarded = () => {
+          const now = Date.now();
+          if (now - lastTriggerTime < 260) return;
+          lastTriggerTime = now;
+          callback();
+        };
+
+        el.addEventListener('click', invokeGuarded);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            invokeGuarded();
+          }
+        });
+      }
+
+      // اختيار الصور من الجهاز وتحديث المشاهد فوراً
+      photoInput.addEventListener('change', (e) => {
+        const files = Array.from((e.target && e.target.files) || []);
+        if (!files.length) return;
+
+        photoUrls.forEach((oldUrl) => {
+          if (oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+        });
+
+        photoUrls = files.map((file) => URL.createObjectURL(file));
+        photoPickerText.textContent = `صور (${photoUrls.length})`;
+        photoPickerLabel.classList.add('has-photos');
+
+        renderGiftMosaic();
+        if (currentScene === 4) renderWhiteCard(false);
+        if (currentScene === 5) buildPhotoHeart(transitionToken);
+      });
+
+      // فتح الهدية مرة واحدة بشكل نظيف من الكارت الافتتاحي
+      bindAccessibleAction(giftCardTrigger, () => {
+        if (currentScene === 1 && !hasStartedSequence) {
+          hasStartedSequence = true;
+          goToScene(2);
+        }
+      });
+
+      // الانتقال من مشهد النجوم والأرنب إلى الكروت البيضاء
+      bindAccessibleAction(starrySceneTrigger, () => {
+        if (currentScene === 3) {
+          currentCardIdx = 0;
+          goToScene(4);
+        }
+      });
+
+      // تقليب الكرت الأبيض باللمس أو النقر أو السحب الأفقي
+      bindAccessibleAction(whiteBookCard, () => {
+        if (currentScene === 4) {
+          advanceWhiteCardOrFinish();
+        }
+      });
+
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+
+      whiteBookCard.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      whiteBookCard.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length || currentScene !== 4) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          advanceWhiteCardOrFinish();
+        }
+      }, { passive: true });
+
+      // إعادة التشغيل من مشهد القلب النهائي عند اللمس أو النقر
+      bindAccessibleAction(finalHeartTrigger, () => {
+        if (currentScene === 5) {
+          currentCardIdx = 0;
+          goToScene(1);
+        }
+      });
+
+      // إعداد كانفاس مطر الماتريكس الوردي/البنفسجي والنجوم المتلألئة
+      const mCtx = matrixCanvas.getContext('2d');
+      const sCtx = starsCanvas.getContext('2d');
+      const matrixChars = ['ندى', 'بحبك', '💖', '✦', '♥', 'NADA'];
+      let matrixDrops = [];
+      let starsList = [];
+
+      function buildStars() {
+        const count = Math.min(115, Math.max(40, Math.floor((starsCanvas.width * starsCanvas.height) / 10000)));
+        starsList = Array.from({ length: count }, () => ({
+          x: Math.random() * starsCanvas.width,
+          y: Math.random() * starsCanvas.height,
+          r: 0.8 + Math.random() * 1.9,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.02 + Math.random() * 0.035,
+          pinkTint: Math.random() > 0.72
+        }));
+      }
+
+      function handleViewportResize() {
+        const w = Math.max(300, window.innerWidth || document.documentElement.clientWidth || 360);
+        const h = Math.max(480, window.innerHeight || document.documentElement.clientHeight || 640);
+        matrixCanvas.width = w;
+        matrixCanvas.height = h;
+        starsCanvas.width = w;
+        starsCanvas.height = h;
+
+        const cols = Math.max(7, Math.floor(w / 34));
+        matrixDrops = Array.from({ length: cols }, (_, idx) => {
+          const prev = matrixDrops[idx];
+          return typeof prev === 'number' ? prev : Math.random() * (h / 22);
+        });
+
+        buildStars();
+      }
+
+      function tickMatrixCanvas() {
+        if (isPageHidden) {
+          matrixRafId = null;
+          return;
+        }
+        if (currentScene === 2 && mCtx) {
+          mCtx.fillStyle = 'rgba(7, 4, 15, 0.16)';
+          mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+          mCtx.font = '700 15px sans-serif';
+
+          for (let i = 0; i < matrixDrops.length; i++) {
+            const glyph = matrixChars[Math.floor(Math.random() * matrixChars.length)];
+            mCtx.fillStyle = i % 2 === 0 ? 'rgba(255, 110, 180, 0.45)' : 'rgba(196, 115, 255, 0.38)';
+            const x = i * 34 + 6;
+            const y = matrixDrops[i] * 22;
+            mCtx.fillText(glyph, x, y);
+
+            if (y > matrixCanvas.height && Math.random() > 0.97) {
+              matrixDrops[i] = 0;
+            }
+            matrixDrops[i] += 0.55;
+          }
+        }
+        matrixRafId = window.requestAnimationFrame(tickMatrixCanvas);
+      }
+
+      function tickStarsCanvas() {
+        if (isPageHidden) {
+          starsRafId = null;
+          return;
+        }
+        if (currentScene >= 3 && sCtx) {
+          sCtx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+          starsList.forEach((st) => {
+            st.phase += st.speed;
+            const alpha = 0.25 + 0.75 * ((Math.sin(st.phase) + 1) / 2);
+            sCtx.beginPath();
+            sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            sCtx.fillStyle = st.pinkTint
+              ? `rgba(255, 158, 206, ${alpha.toFixed(2)})`
+              : `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+            sCtx.fill();
+          });
+        }
+        starsRafId = window.requestAnimationFrame(tickStarsCanvas);
+      }
+
+      function resumeAnimationLoops() {
+        if (!isPageHidden) {
+          if (!matrixRafId) matrixRafId = window.requestAnimationFrame(tickMatrixCanvas);
+          if (!starsRafId) starsRafId = window.requestAnimationFrame(tickStarsCanvas);
+        }
+      }
+
+      // معالجة تغيّر حالة التبويب أو الرجوع للصفحة حتى لا يعلق مؤقت أو إطار رسومي
+      document.addEventListener('visibilitychange', () => {
+        isPageHidden = document.hidden;
+        if (!isPageHidden) {
+          handleViewportResize();
+          resumeAnimationLoops();
+          if (currentScene >= 3) {
+            goToScene(currentScene);
+          }
+        }
+      });
+
+      window.addEventListener('pageshow', () => {
+        isPageHidden = false;
+        handleViewportResize();
+        resumeAnimationLoops();
+      });
+
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('orientationchange', () => {
+        window.setTimeout(handleViewportResize, 120);
+      });
+
+      // بدء التهيئة الأولى
+      renderGiftMosaic();
+      handleViewportResize();
+      goToScene(1);
+      resumeAnimationLoops();
+    })();
+  </script>
+</body>
+</html>
